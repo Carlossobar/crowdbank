@@ -1,128 +1,55 @@
-# BankAudit – Bank Outage Tracker
+# 🏦 Bot Auditor de Bancos (Chile)
 
-TICS316-1-2026 · Universidad Adolfo Ibáñez
-Proyecto P03: Plataforma de Auditoría y Reporte de Caídas Bancarias
-A crowdsourced auditing platform that tracks bank outages through real-time user reports, built with Deno + Fresh + TypeScript.
+Bot Auditor es una plataforma web autónoma y colaborativa desarrollada para monitorear en tiempo real el estado de los servicios bancarios en Chile. La plataforma permite a los usuarios evaluar su experiencia, reportar caídas y comparar beneficios, basándose 100% en retroalimentación de la comunidad (crowdsourcing).
 
-## Tech Stack
+## 🚀 Tecnologías y Stack
 
-| Layer | Technology |
-| --- | --- |
-| **Runtime** | Deno 1.43+ |
-| **Framework** | Fresh 1.6 |
-| **Auth** | Google OAuth2 via `@deno/kv-oauth` |
-| **Styling** | Tailwind CSS 3 |
-| **Storage** | Deno KV (sessions & outage reports) |
+- **Runtime & Framework:** [Deno 2](https://deno.land/) con [Fresh](https://fresh.deno.dev/) (Server-Side Rendering + Islands Architecture).
+- **Frontend / UI:** [Preact](https://preactjs.com/) (Hooks y Signals) + [Bootstrap 5.3](https://getbootstrap.com/).
+- **Backend as a Service:** [Supabase](https://supabase.com/) (Base de Datos PostgreSQL y Autenticación).
+- **Lenguaje:** TypeScript.
 
-## Google OAuth2 Setup
+## 🎯 Objetivos Cumplidos (Fase 1 y 2 completadas)
 
-### 1. Configure Google Cloud Console
+- ✅ **Setup del Proyecto:** Inicialización del entorno Deno + Fresh con integración nativa de Bootstrap.
+- ✅ **Arquitectura de Base de Datos:** Diseño y despliegue del modelo relacional en Supabase (`banks`, `reports`, `ux_evaluations`, `benefits`).
+- ✅ **Autenticación (SSO):** Implementación exitosa de Single Sign-On mediante Google (Supabase Auth).
+- ✅ **Seguridad (RLS):** Configuración de Row Level Security (RLS) en Postgres para proteger la integridad de los reportes.
+- ✅ **Server-Side Rendering:** Conexión exitosa del servidor con la base de datos para el renderizado inicial y estático del catálogo de bancos.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project (or select an existing one)
-3. Navigate to **APIs & Services** → **Credentials**
-4. Click **Create Credentials** → **OAuth 2.0 Client ID**
-5. Choose **Web application**
-6. Set **Authorized redirect URIs**:
-   - Development: `http://localhost:8000/api/auth/callback`
-   - Production: `https://your-app.deno.dev/api/auth/callback`
-7. Copy the **Client ID** and **Client Secret**
+## 🚧 En Desarrollo (Requerimientos Pendientes)
 
-### 2. Configure environment variables
+- ⏳ **Formularios Interactivos (Islands):** Sistema para enviar de reportes de caídas y encuestas de UX (en progreso).
+- ⏳ **Dashboard Estadístico:** Algoritmo de consolidación para calcular "estado en vivo" (verde/rojo) basado en la ventana de tiempo de los últimos reportes.
+- ⏳ **Sistema Multilenguaje (i18n):** Implementación de diccionario a medida sin dependencias externas, manejado mediante *Preact Signals*.
+- ⏳ **Filtros Avanzados:** Motor de búsqueda y filtrado de beneficios por banco y mes.
 
-```bash
-# Copy the example file
-cp .env.example .env
+## 💻 Instalación y Uso Local (Developer Setup)
 
-# Edit .env and fill in your credentials
-GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your-client-secret
-BASE_URL=http://localhost:8000
-```
-> ⚠️ **Never commit `.env` to Git.** It is already in `.gitignore`.
+### Prerrequisitos
+- Tener instalado [Deno](https://deno.land/) en tu sistema operativo (macOS, Linux o Windows).
+- Tener un proyecto activo en [Supabase](https://supabase.com/).
 
-### 3. Install Deno
+### Instrucciones
 
-**macOS / Linux**
-```bash
-curl -fsSL https://deno.land/install.sh | sh
-```
+1. **Clonar el repositorio:**
+   ```bash
+   git clone <url-del-repositorio>
+   cd bot_auditor
+   ```
 
-**Windows (PowerShell)**
-```powershell
-irm https://deno.land/install.ps1 | iex
-```
+2. **Configurar Variables de Entorno:**
+   Crea un archivo llamado `.env` en la raíz del proyecto y agrega tus credenciales (puedes obtenerlas en Supabase -> Settings -> API):
+   ```env
+   SUPABASE_URL=https://tu-project-id.supabase.co
+   SUPABASE_ANON_KEY=tu-anon-key-jwt
+   ```
 
-### 4. Run the development server
+3. **Ejecutar el servidor en modo desarrollo:**
+   Asegúrate de iniciar la tarea que ya tiene configurada la lectura del archivo `.env` en `deno.json`:
+   ```bash
+   deno task start
+   ```
 
-```bash
-deno task start
-```
-Open `http://localhost:8000` y click **Sign in with Google**.
-
-## Authentication Flow
-
-```text
-User clicks "Sign in with Google"
-       │
-       ▼
-GET /api/auth/signin
-  → signIn(req)           ← @deno/kv-oauth generates PKCE state + redirects
-       │
-       ▼
-Google Consent Screen
-       │
-       ▼
-GET /api/auth/callback?code=...&state=...
-  → handleCallback(req)   ← exchanges code for tokens, sets session in KV
-  → redirect /
-       │
-       ▼
-GET /api/auth/signout
-  → signOut(req)          ← clears session from KV and browser, redirects /
-```
-
-## Project Structure
-
-```text
-P03_bot_audit/
-├── routes/
-│   ├── _app.tsx           # HTML document shell
-│   ├── _middleware.ts     # Global session detection
-│   ├── index.tsx          # Landing page (public/dashboard)
-│   ├── admin/
-│   │   ├── _middleware.ts # Protected route middleware
-│   │   └── index.tsx      # Admin dashboard for managing reports
-│   └── api/
-│       └── auth/
-│           ├── signin.ts  # Initiates Google OAuth2 flow
-│           ├── callback.ts# Handles OAuth2 redirect from Google
-│           └── signout.ts # Clears session and signs out
-├── components/
-│   ├── Navbar.tsx         # Responsive nav with auth state
-│   └── AuthButton.tsx     # Dynamic login/logout button
-├── utils/
-│   └── auth.ts            # @deno/kv-oauth configuration
-├── types/
-│   └── auth.ts            # TypeScript interfaces for session state
-├── static/
-│   └── logo.svg           # Application assets
-├── deno.json              # Deno config + tasks
-├── main.ts                # Production entry point
-├── dev.ts                 # Development entry point (hot reload)
-└── .env                   # Environment variables
-```
-
-## Available Tasks
-
-```bash
-deno task start    # Development server with hot reload
-deno task build    # Production build
-deno task preview  # Preview production build
-deno task check    # Lint + format check + type check
-```
-
-## Contributing
-
-- All code must be written in English following Deno best practices.
-- Commit at least once per week (Monday–Sunday) to the course GitHub Organization.
+4. **Visitar la aplicación:**
+   Abre tu navegador web y dirígete a [http://localhost:8000](http://localhost:8000).

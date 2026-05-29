@@ -4,34 +4,24 @@
 
 import * as $_404 from "./routes/_404.tsx";
 import * as $_app from "./routes/_app.tsx";
-import * as $_middleware from "./routes/_middleware.ts";
-import * as $admin_middleware from "./routes/admin/_middleware.ts";
-import * as $admin_index from "./routes/admin/index.tsx";
-import * as $api_auth_callback from "./routes/api/auth/callback.ts";
-import * as $api_auth_signin from "./routes/api/auth/signin.ts";
-import * as $api_auth_signout from "./routes/api/auth/signout.ts";
 import * as $api_joke from "./routes/api/joke.ts";
 import * as $greet_name_ from "./routes/greet/[name].tsx";
 import * as $index from "./routes/index.tsx";
 import * as $Counter from "./islands/Counter.tsx";
+import * as $LoginButton from "./islands/LoginButton.tsx";
 import type { Manifest } from "$fresh/server.ts";
 
 const manifest = {
   routes: {
     "./routes/_404.tsx": $_404,
     "./routes/_app.tsx": $_app,
-    "./routes/_middleware.ts": $_middleware,
-    "./routes/admin/_middleware.ts": $admin_middleware,
-    "./routes/admin/index.tsx": $admin_index,
-    "./routes/api/auth/callback.ts": $api_auth_callback,
-    "./routes/api/auth/signin.ts": $api_auth_signin,
-    "./routes/api/auth/signout.ts": $api_auth_signout,
     "./routes/api/joke.ts": $api_joke,
     "./routes/greet/[name].tsx": $greet_name_,
     "./routes/index.tsx": $index,
   },
   islands: {
     "./islands/Counter.tsx": $Counter,
+    "./islands/LoginButton.tsx": $LoginButton,
   },
   baseUrl: import.meta.url,
 } satisfies Manifest;
