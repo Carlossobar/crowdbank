@@ -4,8 +4,11 @@
 
 import * as $_404 from "./routes/_404.tsx";
 import * as $_app from "./routes/_app.tsx";
-import * as $api_joke from "./routes/api/joke.ts";
-import * as $greet_name_ from "./routes/greet/[name].tsx";
+import * as $api_banks_index from "./routes/api/banks/index.ts";
+import * as $api_banks_status from "./routes/api/banks/status.ts";
+import * as $api_benefits from "./routes/api/benefits.ts";
+import * as $api_reports from "./routes/api/reports.ts";
+import * as $api_ux_evaluations from "./routes/api/ux-evaluations.ts";
 import * as $index from "./routes/index.tsx";
 import * as $LoginButton from "./islands/LoginButton.tsx";
 import type { Manifest } from "$fresh/server.ts";
@@ -14,8 +17,11 @@ const manifest = {
   routes: {
     "./routes/_404.tsx": $_404,
     "./routes/_app.tsx": $_app,
-    "./routes/api/joke.ts": $api_joke,
-    "./routes/greet/[name].tsx": $greet_name_,
+    "./routes/api/banks/index.ts": $api_banks_index,
+    "./routes/api/banks/status.ts": $api_banks_status,
+    "./routes/api/benefits.ts": $api_benefits,
+    "./routes/api/reports.ts": $api_reports,
+    "./routes/api/ux-evaluations.ts": $api_ux_evaluations,
     "./routes/index.tsx": $index,
   },
   islands: {

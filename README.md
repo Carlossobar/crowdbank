@@ -9,18 +9,35 @@ Bot Auditor es una plataforma web autónoma y colaborativa desarrollada para mon
 - **Backend as a Service:** [Supabase](https://supabase.com/) (Base de Datos PostgreSQL y Autenticación).
 - **Lenguaje:** TypeScript.
 
-## 🎯 Objetivos Cumplidos (Fase 1 y 2 completadas)
+## 🎯 Objetivos Cumplidos (Fases 1, 2 y Backend de Fase 3)
 
 - ✅ **Setup del Proyecto:** Inicialización del entorno Deno + Fresh con integración nativa de Bootstrap.
 - ✅ **Arquitectura de Base de Datos:** Diseño y despliegue del modelo relacional en Supabase (`banks`, `reports`, `ux_evaluations`, `benefits`).
 - ✅ **Autenticación (SSO):** Implementación exitosa de Single Sign-On mediante Google (Supabase Auth).
 - ✅ **Seguridad (RLS):** Configuración de Row Level Security (RLS) en Postgres para proteger la integridad de los reportes.
 - ✅ **Server-Side Rendering:** Conexión exitosa del servidor con la base de datos para el renderizado inicial y estático del catálogo de bancos.
+- ✅ **API REST Completa:** 5 endpoints con autenticación JWT, validaciones y lógica de negocio para Banks, Reports, UX Evaluations y Benefits.
+- ✅ **Algoritmo de Semáforo:** Lógica de estado en vivo de bancos (≥3 reportes en 30 min = caído 🔴, caso contrario = operativo 🟢).
+- ✅ **Gestión de Bancos:** Endpoint para agregar bancos con deduplicación automática por nombre (case-insensitive).
+
+## 🔌 API REST Endpoints
+
+| Método | Ruta | Auth | Descripción |
+|--------|------|------|-------------|
+| GET | `/api/banks` | ❌ | Lista todos los bancos |
+| POST | `/api/banks` | ✅ | Agrega banco si no existe (dedup por nombre) |
+| GET | `/api/banks/status` | ❌ | Estado en vivo de todos los bancos (semáforo 🟢🔴) |
+| GET | `/api/reports?bank_id=X` | ❌ | Lista reportes de caídas |
+| POST | `/api/reports` | ✅ | Crea reporte de caída (`service_type`: web/app/cajero) |
+| GET | `/api/ux-evaluations?bank_id=X` | ❌ | Lista evaluaciones UX + promedios |
+| POST | `/api/ux-evaluations` | ✅ | Crea evaluación UX (scores 1-5) |
+| GET | `/api/benefits?bank_id=X&month=Y&year=Z` | ❌ | Lista beneficios con filtros |
+| POST | `/api/benefits` | ✅ | Crea beneficio comunitario |
 
 ## 🚧 En Desarrollo (Requerimientos Pendientes)
 
-- ⏳ **Formularios Interactivos (Islands):** Sistema para enviar de reportes de caídas y encuestas de UX (en progreso).
-- ⏳ **Dashboard Estadístico:** Algoritmo de consolidación para calcular "estado en vivo" (verde/rojo) basado en la ventana de tiempo de los últimos reportes.
+- ⏳ **Formularios Interactivos (Islands):** Frontend para enviar reportes de caídas, encuestas UX y beneficios consumiendo la API REST.
+- ⏳ **Dashboard Visual con Semáforo:** Interfaz que consume `GET /api/banks/status` para mostrar estado en vivo (verde/rojo).
 - ⏳ **Sistema Multilenguaje (i18n):** Implementación de diccionario a medida sin dependencias externas, manejado mediante *Preact Signals*.
 - ⏳ **Filtros Avanzados:** Motor de búsqueda y filtrado de beneficios por banco y mes.
 
@@ -53,3 +70,12 @@ Bot Auditor es una plataforma web autónoma y colaborativa desarrollada para mon
 
 4. **Visitar la aplicación:**
    Abre tu navegador web y dirígete a [http://localhost:8000](http://localhost:8000).
+
+5. **Probar la API:**
+   ```bash
+   # Ver estado de bancos
+   curl http://localhost:8000/api/banks/status
+
+   # Listar reportes
+   curl http://localhost:8000/api/reports
+   ```
