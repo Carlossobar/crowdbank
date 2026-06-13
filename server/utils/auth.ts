@@ -7,14 +7,12 @@ export interface AuthUser {
 }
 
 /**
- * Extrae el JWT del header Authorization y valida al usuario con Supabase.
+ * Extrae el JWT del string Authorization y valida al usuario con Supabase.
  * Retorna el usuario autenticado o null si el token es inválido/ausente.
  */
-export async function getUserFromRequest(
-  req: Request,
+export async function getUserFromToken(
+  authHeader?: string | null,
 ): Promise<AuthUser | null> {
-  const authHeader = req.headers.get("Authorization");
-
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return null;
   }
@@ -36,17 +34,4 @@ export async function getUserFromRequest(
     email: user.email ?? "",
     full_name: user.user_metadata?.full_name,
   };
-}
-
-/**
- * Helper para construir respuestas JSON estandarizadas.
- */
-export function jsonResponse(
-  body: Record<string, unknown>,
-  status = 200,
-): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
 }
