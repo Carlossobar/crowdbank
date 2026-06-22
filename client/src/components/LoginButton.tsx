@@ -1,20 +1,17 @@
-import { createClient, Session } from "@supabase/supabase-js";
-import { useState, useEffect, useMemo } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { useState, useEffect } from "react";
+import { supabase } from "../utils/supabase";
+import { useLanguage } from "../i18n/LanguageContext";
+import { useToast } from "../contexts/ToastContext";
 
-interface LoginProps {
-  supabaseUrl: string;
-  supabaseAnonKey: string;
-}
-
-export default function LoginButton({ supabaseUrl, supabaseAnonKey }: LoginProps) {
-  // Inicializamos supabase una sola vez
-  const supabase = useMemo(() => createClient(supabaseUrl, supabaseAnonKey), [supabaseUrl, supabaseAnonKey]);
-
-  // Guardamos el estado de la sesión actual
+export default function LoginButton() {
+  const { t } = useLanguage();
+  const { showToast } = useToast();
+  // Save the current session state
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
-    // Pedimos la sesión actual a supabase
+    // Request current session from supabase
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
     });
@@ -24,19 +21,19 @@ export default function LoginButton({ supabaseUrl, supabaseAnonKey }: LoginProps
     });
 
     return () => subscription.unsubscribe();
-  }, [supabase]);
+  }, []);
 
   const handleLogin = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: window.location.origin, // Redirigir de vuelta a la página actual tras el login
+        redirectTo: window.location.origin, // Redirect back to current page after login
       },
     });
 
     if (error) {
       console.error("Error iniciando sesión:", error.message);
-      alert("Hubo un error al intentar iniciar sesión con Google.");
+      showToast(t("login.alert.error"), "error");
     }
   };
 
@@ -47,22 +44,22 @@ export default function LoginButton({ supabaseUrl, supabaseAnonKey }: LoginProps
   if (session) {
     return (
       <div className="d-flex align-items-center">
-        <span className="text-white me-3"> Hola, {session.user.user_metadata.full_name}</span>
-        <button onClick={handleLogout} className="btn btn-outline-light btn-sm fw-bold">
-          Cerrar Sesión
+        <span className="text-dark fw-bold me-3"> {t("login.greeting")} {session.user.user_metadata.full_name}</span>
+        <button onClick={handleLogout} className="btn btn-outline-danger btn-sm fw-bold">
+          {t("login.btn.logout")}
         </button>
       </div>
     );
   }
 
   return (
-    <button onClick={handleLogin} className="btn btn-light ms-2 text-primary fw-bold shadow-sm">
+    <button onClick={handleLogin} className="btn btn-danger ms-2 text-white fw-bold shadow-sm">
       <img
         src="https://www.google.com/favicon.ico"
         alt="Google Logo"
         style={{ width: "16px", height: "16px", marginRight: "8px", marginBottom: "2px" }}
       />
-      Iniciar Sesión con Google
+      {t("login.btn.login")}
     </button>
   );
 }

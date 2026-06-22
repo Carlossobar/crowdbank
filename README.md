@@ -1,81 +1,86 @@
-# 🏦 Bot Auditor de Bancos (Chile)
+# 🏦 CrowdBank (Banks Auditor Bot - Chile)
 
-Bot Auditor es una plataforma web autónoma y colaborativa desarrollada para monitorear en tiempo real el estado de los servicios bancarios en Chile. La plataforma permite a los usuarios evaluar su experiencia, reportar caídas y comparar beneficios, basándose 100% en retroalimentación de la comunidad (crowdsourcing).
+**CrowdBank** is an autonomous, collaborative web platform designed to monitor the real-time status of banking services in Chile. Its main vision is to **democratize and bring transparency to banking information**, allowing users to report system outages, objectively evaluate their User Experience (UX), and discover benefits shared by the community. All content is 100% generated through *crowdsourcing*.
 
-## 🚀 Tecnologías y Stack
+## 🚀 Technologies & Architecture
 
-- **Runtime & Framework:** [Deno 2](https://deno.land/) con [Fresh](https://fresh.deno.dev/) (Server-Side Rendering + Islands Architecture).
-- **Frontend / UI:** [Preact](https://preactjs.com/) (Hooks y Signals) + [Bootstrap 5.3](https://getbootstrap.com/).
-- **Backend as a Service:** [Supabase](https://supabase.com/) (Base de Datos PostgreSQL y Autenticación).
-- **Lenguaje:** TypeScript.
+The project uses a decoupled (Client / Server) architecture:
 
-## 🎯 Objetivos Cumplidos (Fases 1, 2 y Backend de Fase 3)
+- **Frontend (SPA):** [React 18](https://react.dev/) bundled with [Vite](https://vitejs.dev/). Routing is handled by [Wouter](https://github.com/molefrog/wouter) and native styling by [Bootstrap 5.3](https://getbootstrap.com/).
+- **Backend (REST API):** [Deno 2](https://deno.land/) running with the [Hono](https://hono.dev/) framework.
+- **Database & Auth:** [Supabase](https://supabase.com/) (PostgreSQL and Single Sign-On authentication via Google).
+- **Core Language:** Strict TypeScript.
 
-- ✅ **Setup del Proyecto:** Inicialización del entorno Deno + Fresh con integración nativa de Bootstrap.
-- ✅ **Arquitectura de Base de Datos:** Diseño y despliegue del modelo relacional en Supabase (`banks`, `reports`, `ux_evaluations`, `benefits`).
-- ✅ **Autenticación (SSO):** Implementación exitosa de Single Sign-On mediante Google (Supabase Auth).
-- ✅ **Seguridad (RLS):** Configuración de Row Level Security (RLS) en Postgres para proteger la integridad de los reportes.
-- ✅ **Server-Side Rendering:** Conexión exitosa del servidor con la base de datos para el renderizado inicial y estático del catálogo de bancos.
-- ✅ **API REST Completa:** 5 endpoints con autenticación JWT, validaciones y lógica de negocio para Banks, Reports, UX Evaluations y Benefits.
-- ✅ **Algoritmo de Semáforo:** Lógica de estado en vivo de bancos (≥3 reportes en 30 min = caído 🔴, caso contrario = operativo 🟢).
-- ✅ **Gestión de Bancos:** Endpoint para agregar bancos con deduplicación automática por nombre (case-insensitive).
+## 🎯 Completed Features
 
-## 🔌 API REST Endpoints
+- ✅ **Incident Reporting (Semaphore):** Real-time algorithm that marks a bank as "🔴 Down" if it accumulates multiple citizen reports within a 30-minute window.
+- ✅ **UX Evaluation:** System to rate banks on General Usability, Fair Pricing, Quality of Service, and Ease of Unsubscription.
+- ✅ **Benefit Sharing:** Categorized community repository for credit/debit card discounts and benefits (Supermarkets, Health, Retail, etc.).
+- ✅ **Dynamic Ranking:** Leaderboard that aggregates evaluation data to rank banks across different categories (Most Stable, Best Prices, etc.).
+- ✅ **Multilanguage System (i18n):** Custom translation implementation (ES/EN) using React Context, without relying on heavy external libraries.
+- ✅ **Secure Authentication (SSO):** Secure Google Login using Supabase and Row Level Security (RLS) policies to protect the database from spam.
+- ✅ **Professional Architecture (SRP/DRY):** React components refactored under Single Responsibility principles and shared layouts for maximum maintainability.
+- ⚙️ **API-Only Features:** The platform's backend supports adding new banks (`POST /api/banks`) and listing raw individual reports/evaluations (`GET /api/reports`, `GET /api/ux-evaluations`). These are currently managed via API without a public frontend UI to maintain data integrity and focus the UI on aggregated statistics.
 
-| Método | Ruta | Auth | Descripción |
-|--------|------|------|-------------|
-| GET | `/api/banks` | ❌ | Lista todos los bancos |
-| POST | `/api/banks` | ✅ | Agrega banco si no existe (dedup por nombre) |
-| GET | `/api/banks/status` | ❌ | Estado en vivo de todos los bancos (semáforo 🟢🔴) |
-| GET | `/api/reports?bank_id=X` | ❌ | Lista reportes de caídas |
-| POST | `/api/reports` | ✅ | Crea reporte de caída (`service_type`: web/app/cajero) |
-| GET | `/api/ux-evaluations?bank_id=X` | ❌ | Lista evaluaciones UX + promedios |
-| POST | `/api/ux-evaluations` | ✅ | Crea evaluación UX (scores 1-5) |
-| GET | `/api/benefits?bank_id=X&month=Y&year=Z` | ❌ | Lista beneficios con filtros |
-| POST | `/api/benefits` | ✅ | Crea beneficio comunitario |
+## 🔌 REST API Endpoints
 
-## 🚧 En Desarrollo (Requerimientos Pendientes)
+| Method | Route | Auth | Description |
+|--------|-------|------|-------------|
+| GET | `/api/banks` | ❌ | List all registered banks |
+| POST | `/api/banks` | ✅ | Add a new bank (API only, no UI) |
+| GET | `/api/banks/status` | ❌ | Live status (semaphore) based on recent reports |
+| GET | `/api/banks/:id/stats` | ❌ | Returns calculated uptime and historical UX averages |
+| GET | `/api/reports?bank_id=X` | ❌ | List raw individual outage reports (API only) |
+| POST | `/api/reports` | ✅ | Create an outage report (web/app/atm) |
+| GET | `/api/rankings` | ❌ | Aggregated and sorted data for all ranking leaderboards |
+| POST | `/api/ux-evaluations` | ✅ | Submit a user experience survey |
+| GET | `/api/ux-evaluations?bank_id=X` | ❌ | List raw individual UX evaluations (API only) |
+| GET | `/api/benefits?bank_id=X` | ❌ | List filtered benefits |
+| POST | `/api/benefits` | ✅ | Publish a new monthly benefit |
 
-- ⏳ **Formularios Interactivos (Islands):** Frontend para enviar reportes de caídas, encuestas UX y beneficios consumiendo la API REST.
-- ⏳ **Dashboard Visual con Semáforo:** Interfaz que consume `GET /api/banks/status` para mostrar estado en vivo (verde/rojo).
-- ⏳ **Sistema Multilenguaje (i18n):** Implementación de diccionario a medida sin dependencias externas, manejado mediante *Preact Signals*.
-- ⏳ **Filtros Avanzados:** Motor de búsqueda y filtrado de beneficios por banco y mes.
+## 💻 Local Installation & Setup
 
-## 💻 Instalación y Uso Local (Developer Setup)
+### Prerequisites
+- Have [Node.js / npm](https://nodejs.org/) installed for the frontend.
+- Have [Deno 2](https://deno.land/) installed for the backend.
+- Have an active project on [Supabase](https://supabase.com/).
 
-### Prerrequisitos
-- Tener instalado [Deno](https://deno.land/) en tu sistema operativo (macOS, Linux o Windows).
-- Tener un proyecto activo en [Supabase](https://supabase.com/).
+### Instructions
 
-### Instrucciones
-
-1. **Clonar el repositorio:**
+1. **Clone the repository:**
    ```bash
-   git clone <url-del-repositorio>
+   git clone <repository-url>
    cd bot_auditor
    ```
 
-2. **Configurar Variables de Entorno:**
-   Crea un archivo llamado `.env` en la raíz del proyecto y agrega tus credenciales (puedes obtenerlas en Supabase -> Settings -> API):
+2. **Configure Environment Variables (Frontend and Backend):**
+   Create a `.env` file in the `client/` folder and another one in the root of the project for Deno:
    ```env
-   SUPABASE_URL=https://tu-project-id.supabase.co
-   SUPABASE_ANON_KEY=tu-anon-key-jwt
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-key
+
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_ANON_KEY=your-anon-key
    ```
 
-3. **Ejecutar el servidor en modo desarrollo:**
-   Asegúrate de iniciar la tarea que ya tiene configurada la lectura del archivo `.env` en `deno.json`:
+3. **Start the Backend (Deno):**
    ```bash
-   deno task start
+   deno task dev
    ```
+   *The server will run on `http://localhost:8000`*
 
-4. **Visitar la aplicación:**
-   Abre tu navegador web y dirígete a [http://localhost:8000](http://localhost:8000).
-
-5. **Probar la API:**
+4. **Start the Frontend (Vite):**
+   Open a second terminal and run:
    ```bash
-   # Ver estado de bancos
-   curl http://localhost:8000/api/banks/status
-
-   # Listar reportes
-   curl http://localhost:8000/api/reports
+   cd client
+   npm install
+   npm run dev
    ```
+   *The app will be available at `http://localhost:5173`*
+
+5. **Build for Production:**
+   ```bash
+   cd client
+   npm run build
+   ```
+   *This will generate the static files ready for deployment in the `dist/` folder.*

@@ -6,7 +6,7 @@ const reportsApi = new Hono();
 
 /**
  * GET /api/reports?bank_id=<uuid>
- * Lista reportes de caídas. Filtro opcional por banco.
+ * Lists outage reports. Optional filter by bank.
  */
 reportsApi.get("/", async (c) => {
   const bankId = c.req.query("bank_id") || undefined;
@@ -16,7 +16,7 @@ reportsApi.get("/", async (c) => {
 
 /**
  * POST /api/reports
- * Crea un nuevo reporte de caída.
+ * Creates a new outage report.
  */
 reportsApi.post("/", async (c) => {
   const authHeader = c.req.header("Authorization");

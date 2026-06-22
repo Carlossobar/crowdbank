@@ -26,8 +26,13 @@ export interface UXEvaluation {
   usability_score: number;
   accessibility_score: number;
   unsubscribe_ease_score: number;
+  quality_of_service_score: number;
+  fair_price_score: number;
   created_at?: string;
 }
+
+export type BenefitCategory = "supermercados" | "restaurantes" | "salud" | "retail" | "entretencion";
+export const VALID_BENEFIT_CATEGORIES: BenefitCategory[] = ["supermercados", "restaurantes", "salud", "retail", "entretencion"];
 
 export interface Benefit {
   id?: string;
@@ -36,6 +41,7 @@ export interface Benefit {
   month: number;
   year: number;
   description: string;
+  category: BenefitCategory;
   created_at?: string;
 }
 
@@ -44,22 +50,24 @@ export interface BankStatus {
   name: string;
   logo_url: string;
   report_count: number;
-  status: "operational" | "down";
+  status: "operational" | "warning" | "down";
 }
 
 export interface UXAverages {
   bank_id: string;
-  avg_usability: number;
-  avg_accessibility: number;
-  avg_unsubscribe_ease: number;
+  usability_avg: number;
+  accessibility_avg: number;
+  unsubscribe_ease_avg: number;
+  quality_of_service_avg: number;
+  fair_price_avg: number;
   total_evaluations: number;
 }
 
-// Constantes de la lógica de negocio
+// Business logic constants
 const SEMAPHORE_WINDOW_MINUTES = 30;
 const SEMAPHORE_THRESHOLD = 3;
 
-// Tipos de servicio válidos para reportes
+// Valid service types for reports
 export const VALID_SERVICE_TYPES = ["web", "app", "cajero"] as const;
 
 // ==========================================
@@ -81,7 +89,7 @@ export async function getBanks(): Promise<Bank[]> {
 }
 
 /**
- * Crea un nuevo banco en la base de datos.
+ * Creates a new bank in the database.
  */
 export async function createBank(
   bank: Pick<Bank, "name" | "logo_url">,
@@ -104,14 +112,14 @@ export async function createBank(
 }
 
 /**
- * Busca un banco por nombre (case-insensitive). Si no existe, lo crea.
- * Útil para que los usuarios puedan reportar bancos nuevos sin duplicados.
+ * Searches for a bank by name (case-insensitive). If it doesn't exist, it creates it.
+ * Useful so users can report new banks without duplicates.
  */
 export async function getOrCreateBank(
   name: string,
   logoUrl = "",
 ): Promise<Bank | null> {
-  // Buscar si ya existe (comparación case-insensitive)
+  // Search if it already exists (case-insensitive comparison)
   const { data: existing, error: searchError } = await supabase
     .from("banks")
     .select("*")
@@ -127,16 +135,16 @@ export async function getOrCreateBank(
     return existing as Bank;
   }
 
-  // No existe, crearlo
+  // Does not exist, create it
   return await createBank({ name, logo_url: logoUrl });
 }
 
 // ==========================================
-// REPORTS (Incidentes de Caída)
+// REPORTS (Outage Incidents)
 // ==========================================
 
 /**
- * Crea un nuevo reporte de caída de servicio bancario.
+ * Creates a new banking service outage report.
  */
 export async function createReport(
   report: Pick<Report, "bank_id" | "user_id" | "service_type" | "description">,
@@ -147,6 +155,7 @@ export async function createReport(
       bank_id: report.bank_id,
       user_id: report.user_id,
       service_type: report.service_type,
+      issue_type: report.service_type, // Required by Supabase (NOT NULL)
       description: report.description || null,
     })
     .select()
@@ -161,7 +170,7 @@ export async function createReport(
 }
 
 /**
- * Obtiene reportes, opcionalmente filtrados por banco.
+ * Retrieves reports, optionally filtered by bank.
  */
 export async function getReports(bankId?: string): Promise<Report[]> {
   let query = supabase
@@ -184,8 +193,8 @@ export async function getReports(bankId?: string): Promise<Report[]> {
 }
 
 /**
- * Obtiene los reportes creados en los últimos N minutos.
- * Se usa internamente para calcular el semáforo de estado.
+ * Retrieves reports created in the last N minutes.
+ * Used internally to calculate the status semaphore.
  */
 export async function getRecentReports(
   minutes: number = SEMAPHORE_WINDOW_MINUTES,
@@ -206,11 +215,11 @@ export async function getRecentReports(
 }
 
 // ==========================================
-// UX EVALUATIONS (Evaluaciones de Experiencia)
+// UX EVALUATIONS (Experience Evaluations)
 // ==========================================
 
 /**
- * Crea una nueva evaluación de experiencia de usuario.
+ * Creates a new user experience evaluation.
  */
 export async function createUXEvaluation(
   evaluation: Pick<
@@ -220,17 +229,30 @@ export async function createUXEvaluation(
     | "usability_score"
     | "accessibility_score"
     | "unsubscribe_ease_score"
+    | "quality_of_service_score"
+    | "fair_price_score"
   >,
 ): Promise<UXEvaluation | null> {
+  // Build insert payload with only columns that exist in the DB
+  const insertData: Record<string, unknown> = {
+    bank_id: evaluation.bank_id,
+    user_id: evaluation.user_id,
+    usability_score: evaluation.usability_score,
+    accessibility_score: evaluation.accessibility_score,
+    unsubscribe_ease_score: evaluation.unsubscribe_ease_score,
+  };
+
+  // These columns may not exist yet in Supabase — include only if present
+  if (evaluation.quality_of_service_score !== undefined) {
+    insertData.quality_of_service_score = evaluation.quality_of_service_score;
+  }
+  if (evaluation.fair_price_score !== undefined) {
+    insertData.fair_price_score = evaluation.fair_price_score;
+  }
+
   const { data, error } = await supabase
     .from("ux_evaluations")
-    .insert({
-      bank_id: evaluation.bank_id,
-      user_id: evaluation.user_id,
-      usability_score: evaluation.usability_score,
-      accessibility_score: evaluation.accessibility_score,
-      unsubscribe_ease_score: evaluation.unsubscribe_ease_score,
-    })
+    .insert(insertData)
     .select()
     .single();
 
@@ -243,7 +265,7 @@ export async function createUXEvaluation(
 }
 
 /**
- * Obtiene evaluaciones UX, opcionalmente filtradas por banco.
+ * Retrieves UX evaluations, optionally filtered by bank.
  */
 export async function getUXEvaluations(
   bankId?: string,
@@ -268,7 +290,7 @@ export async function getUXEvaluations(
 }
 
 /**
- * Calcula los promedios de scores UX para un banco específico.
+ * Calculates the average UX scores for a specific bank.
  */
 export async function getAverageUXScores(
   bankId: string,
@@ -281,38 +303,48 @@ export async function getAverageUXScores(
 
   const total = evaluations.length;
   const sumUsability = evaluations.reduce(
-    (acc, e) => acc + e.usability_score,
+    (acc, e) => acc + (e.usability_score || 0),
     0,
   );
   const sumAccessibility = evaluations.reduce(
-    (acc, e) => acc + e.accessibility_score,
+    (acc, e) => acc + (e.accessibility_score || 0),
     0,
   );
   const sumUnsubscribe = evaluations.reduce(
-    (acc, e) => acc + e.unsubscribe_ease_score,
+    (acc, e) => acc + (e.unsubscribe_ease_score || 0),
+    0,
+  );
+  const sumQuality = evaluations.reduce(
+    (acc, e) => acc + (e.quality_of_service_score || 0),
+    0,
+  );
+  const sumPrice = evaluations.reduce(
+    (acc, e) => acc + (e.fair_price_score || 0),
     0,
   );
 
   return {
     bank_id: bankId,
-    avg_usability: Math.round((sumUsability / total) * 10) / 10,
-    avg_accessibility: Math.round((sumAccessibility / total) * 10) / 10,
-    avg_unsubscribe_ease: Math.round((sumUnsubscribe / total) * 10) / 10,
+    usability_avg: Math.round((sumUsability / total) * 10) / 10,
+    accessibility_avg: Math.round((sumAccessibility / total) * 10) / 10,
+    unsubscribe_ease_avg: Math.round((sumUnsubscribe / total) * 10) / 10,
+    quality_of_service_avg: Math.round((sumQuality / total) * 10) / 10,
+    fair_price_avg: Math.round((sumPrice / total) * 10) / 10,
     total_evaluations: total,
   };
 }
 
 // ==========================================
-// BENEFITS (Beneficios Bancarios)
+// BENEFITS (Banking Benefits)
 // ==========================================
 
 /**
- * Crea un nuevo beneficio reportado por la comunidad.
+ * Creates a new benefit reported by the community.
  */
 export async function createBenefit(
   benefit: Pick<
     Benefit,
-    "bank_id" | "user_id" | "month" | "year" | "description"
+    "bank_id" | "user_id" | "month" | "year" | "description" | "category"
   >,
 ): Promise<Benefit | null> {
   const { data, error } = await supabase
@@ -323,6 +355,7 @@ export async function createBenefit(
       month: benefit.month,
       year: benefit.year,
       description: benefit.description,
+      category: benefit.category,
     })
     .select()
     .single();
@@ -336,7 +369,7 @@ export async function createBenefit(
 }
 
 /**
- * Obtiene beneficios con filtros opcionales por banco, mes y año.
+ * Retrieves benefits with optional filters by bank, month and year.
  */
 export async function getBenefits(
   bankId?: string,
@@ -369,41 +402,49 @@ export async function getBenefits(
 }
 
 // ==========================================
-// SEMÁFORO: Estado en Vivo de los Bancos
+// SEMAPHORE: Live Status of Banks
 // ==========================================
 
 /**
- * Calcula el estado en vivo de todos los bancos basado en reportes recientes.
+ * Calculates the live status of all banks based on recent reports.
  *
- * Algoritmo:
- * - Obtiene todos los bancos y los reportes de los últimos 30 minutos.
- * - Agrupa los reportes por bank_id y cuenta cuántos hay.
- * - Si un banco tiene >= 3 reportes en la ventana → status: "down" (🔴)
- * - Si tiene < 3 reportes → status: "operational" (🟢)
+ * Algorithm:
+ * - Gets all banks and reports from the last 30 minutes.
+ * - Groups reports by bank_id and counts how many there are.
+ * - If a bank has >= 3 reports in the window → status: "down" (🔴)
+ * - If it has < 3 reports → status: "operational" (🟢)
  */
 export async function getBankStatuses(): Promise<BankStatus[]> {
-  // Obtenemos bancos y reportes recientes en paralelo
+  // Get banks and recent reports in parallel
   const [banks, recentReports] = await Promise.all([
     getBanks(),
     getRecentReports(SEMAPHORE_WINDOW_MINUTES),
   ]);
 
-  // Contamos reportes por banco
+  // Count reports by bank
   const reportCounts = new Map<string, number>();
   for (const report of recentReports) {
     const current = reportCounts.get(report.bank_id) || 0;
     reportCounts.set(report.bank_id, current + 1);
   }
 
-  // Construimos el estado de cada banco
+  // Build the status of each bank
   return banks.map((bank) => {
     const count = reportCounts.get(bank.id) || 0;
+
+    let status: "operational" | "warning" | "down" = "operational";
+    if (count >= SEMAPHORE_THRESHOLD) {
+      status = "down";
+    } else if (count === 2) {
+      status = "warning";
+    }
+
     return {
       bank_id: bank.id,
       name: bank.name,
       logo_url: bank.logo_url,
       report_count: count,
-      status: count >= SEMAPHORE_THRESHOLD ? "down" : "operational",
+      status,
     };
   });
 }

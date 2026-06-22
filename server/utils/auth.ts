@@ -7,8 +7,8 @@ export interface AuthUser {
 }
 
 /**
- * Extrae el JWT del string Authorization y valida al usuario con Supabase.
- * Retorna el usuario autenticado o null si el token es inválido/ausente.
+ * Extracts the JWT from the Authorization string and validates the user with Supabase.
+ * Returns the authenticated user or null if the token is invalid/missing.
  */
 export async function getUserFromToken(
   authHeader?: string | null,

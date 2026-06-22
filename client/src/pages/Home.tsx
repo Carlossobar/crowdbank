@@ -1,124 +1,110 @@
-import { useState, useEffect } from "react";
-import LoginButton from "../components/LoginButton";
-
-interface Bank {
-  id: string;
-  name: string;
-  logo_url: string;
-}
+import { useMemo, useState } from "react";
+import Navbar from "../components/layout/Navbar";
+import Footer from "../components/layout/Footer";
+import HeroSection from "../components/home/HeroSection";
+import BankGrid from "../components/home/BankGrid";
+import BankDetailModal from "../components/banks/BankDetailModal";
+import ReportIncidentModal from "../components/forms/ReportIncidentModal";
+import UXEvaluationModal from "../components/forms/UXEvaluationModal";
+import ShareBenefitModal from "../components/forms/ShareBenefitModal";
+import { useBanks } from "../hooks/useBanks";
+import { useBankStatuses } from "../hooks/useBankStatuses";
 
 export default function Home() {
-  const [banks, setBanks] = useState<Bank[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { banks, loading } = useBanks();
+  const { statuses } = useBankStatuses();
 
-  useEffect(() => {
-    // Fetch banks from our Hono API
-    fetch("/api/banks")
-      .then((res) => res.json())
-      .then((data) => {
-        setBanks(data.data || []);
-      })
-      .catch((err) => console.error("Error fetching banks:", err))
-      .finally(() => setLoading(false));
-  }, []);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isEvalOpen, setIsEvalOpen] = useState(false);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isShareBenefitOpen, setIsShareBenefitOpen] = useState(false);
+  const [preselectedBankId, setPreselectedBankId] = useState<string | undefined>();
+  const [selectedBank, setSelectedBank] = useState<any>(null);
+
+  const handleReport = (bankId?: string) => {
+    setPreselectedBankId(bankId);
+    setIsReportOpen(true);
+  };
+
+  const handleEvaluate = () => {
+    setIsEvalOpen(true);
+  };
+
+  const handleViewDetails = (bank: any) => {
+    setSelectedBank(bank);
+    setIsDetailOpen(true);
+  };
+
+  const handleShareBenefit = (bankId?: string) => {
+    setPreselectedBankId(bankId);
+    setIsShareBenefitOpen(true);
+  };
+
+  const statusMap = new Map(statuses.map((s) => [s.bank_id, s]));
+  const statusPriority = { down: 0, warning: 1, operational: 2 };
+
+  const sortedBanks = useMemo(() => {
+    return [...banks].sort((a, b) => {
+      const statusA = statusMap.get(a.id)?.status || "operational";
+      const statusB = statusMap.get(b.id)?.status || "operational";
+      if (statusA !== statusB) {
+        return statusPriority[statusA] - statusPriority[statusB];
+      }
+      const countA = statusMap.get(a.id)?.report_count || 0;
+      const countB = statusMap.get(b.id)?.report_count || 0;
+      return countB - countA;
+    });
+  }, [banks, statuses]);
 
   return (
-    <>
-      <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div className="container">
-          <a className="navbar-brand fw-bold" href="/">🏦 Bot Auditor</a>
-          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span className="navbar-toggler-icon"></span>
-          </button>
-          <div className="collapse navbar-collapse" id="navbarNav">
-            <ul className="navbar-nav ms-auto">
-              <li className="nav-item">
-                <a className="nav-link active" href="/">Inicio</a>
-              </li>
-              <li className="nav-item">
-                <a className="nav-link" href="#">Reportar Caída</a>
-              </li>
-              <li className="nav-item">
-                <LoginButton
-                  supabaseUrl={import.meta.env.VITE_SUPABASE_URL || ""}
-                  supabaseAnonKey={import.meta.env.VITE_SUPABASE_ANON_KEY || ""}
-                />
-              </li>
-            </ul>
-          </div>
-        </div>
-      </nav>
+    <div className="min-vh-100 bg-light d-flex flex-column text-dark">
+      <Navbar onReportClick={() => handleReport()} />
 
-      <div className="container mt-5">
-        <div className="row align-items-center">
-          <div className="col-md-6 text-center text-md-start">
-            <h1 className="display-4 fw-bold text-dark">Monitorea tu Banco</h1>
-            <p className="lead text-muted mt-3">
-              Revisa en tiempo real el estado de los servicios bancarios en Chile,
-              evalúa tu experiencia y compara qué banco te ofrece más beneficios.
-            </p>
+      <main className="flex-grow-1">
+        <HeroSection 
+          onEvaluateClick={handleEvaluate} 
+          onShareBenefitClick={() => handleShareBenefit()} 
+        />
 
-            <div className="row mt-5">
-              <h2 className="h4 text-secondary mb-4"> Bancos Auditados</h2>
-              {loading && <div className="text-center"><div className="spinner-border text-primary" /></div>}
-              {!loading && banks.map((bank) => (
-                <div className="col-md-4 mb-4" key={bank.id}>
-                  <div className="card shadow-sm border-0 h-100">
-                    <div className="card-body d-flex align-items-center">
-                      {bank.logo_url ? (
-                        <img
-                          src={bank.logo_url}
-                          alt={bank.name}
-                          style={{ width: "40px", height: "40px", objectFit: "contain" }}
-                          className="me-3"
-                        />
-                      ) : (
-                        <div
-                          className="bg-light rounded text-center d-flex align-items-center justify-content-center me-3"
-                          style={{ width: "40px", height: "40px", fontSize: "20px" }}
-                        >
-                          🏦
-                        </div>
-                      )}
-                      <h5 className="card-title fw-bold mb-0">{bank.name}</h5>
-                    </div>
-                    <div className="card-footer bg-transparent border-0 pb-3">
-                      <small className="text-muted">Última auditoría: hace 5 min</small>
-                      <span className="badge bg-danger rounded-pill ms-2">1 Fallo</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+        <BankGrid
+          loading={loading}
+          banks={banks}
+          sortedBanks={sortedBanks}
+          statusMap={statusMap}
+          onReportClick={handleReport}
+          onViewDetailsClick={handleViewDetails}
+        />
+      </main>
 
-              {!loading && banks.length === 0 && (
-                <div className="alert alert-warning text-center">
-                  No hay bancos registrados todavía. Por favor añade uno en Supabase.
-                </div>
-              )}
-            </div>
+      <Footer />
 
-            <div className="mt-4">
-              <button className="btn btn-danger btn-lg me-3 px-4 shadow-sm">
-                Reportar Problema
-              </button>
-              <button className="btn btn-outline-primary btn-lg px-4 bg-white">
-                Ver Ranking
-              </button>
-            </div>
-          </div>
-
-          <div className="col-md-6 mt-5 mt-md-0 text-center">
-            {/* Placeholder until we implement the Live Semaphore status */}
-            <div className="bg-white p-5 rounded-4 shadow-sm border border-light">
-              <h3 className="text-success fw-bold">12 Bancos Operativos</h3>
-              <p className="text-muted">Actualizado hace unos instantes basados en la comunidad.</p>
-              <div className="spinner-grow text-success" role="status">
-                <span className="visually-hidden">Loading...</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+      {/* Modals */}
+      <ReportIncidentModal
+        isOpen={isReportOpen}
+        onClose={() => setIsReportOpen(false)}
+        banks={banks}
+        preselectedBankId={preselectedBankId}
+      />
+      <UXEvaluationModal
+        isOpen={isEvalOpen}
+        onClose={() => setIsEvalOpen(false)}
+        banks={banks}
+      />
+      <BankDetailModal
+        isOpen={isDetailOpen}
+        onClose={() => setIsDetailOpen(false)}
+        bank={selectedBank}
+        onShareBenefit={() => {
+          setIsDetailOpen(false);
+          handleShareBenefit(selectedBank?.id);
+        }}
+      />
+      <ShareBenefitModal
+        isOpen={isShareBenefitOpen}
+        onClose={() => setIsShareBenefitOpen(false)}
+        banks={banks}
+        preselectedBankId={preselectedBankId}
+      />
+    </div>
   );
 }

@@ -4,21 +4,23 @@ import banksApi from "./api/banks.ts";
 import reportsApi from "./api/reports.ts";
 import uxEvaluationsApi from "./api/ux-evaluations.ts";
 import benefitsApi from "./api/benefits.ts";
+import rankingsApi from "./api/rankings.ts";
 
 const app = new Hono();
 
 // Enable CORS for frontend Vite development server
 app.use("/*", cors({
-  origin: "*", // En desarrollo permitimos todo, luego se puede restringir al puerto de Vite (ej: http://localhost:5173)
+  origin: "*", // In development we allow all, later it can be restricted to the Vite port (e.g., http://localhost:5173)
 }));
 
-// Endpoints API
+// API Endpoints
 app.route("/api/banks", banksApi);
 app.route("/api/reports", reportsApi);
 app.route("/api/ux-evaluations", uxEvaluationsApi);
 app.route("/api/benefits", benefitsApi);
+app.route("/api/rankings", rankingsApi);
 
 // Healthcheck
 app.get("/api/health", (c) => c.json({ status: "ok", message: "Bot Auditor API Running" }));
 
-Deno.serve(app.fetch);
+Deno.serve({ port: 8000, hostname: "0.0.0.0" }, app.fetch);

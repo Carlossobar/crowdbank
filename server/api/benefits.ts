@@ -1,12 +1,12 @@
 import { Hono } from "npm:hono";
 import { getUserFromToken } from "../utils/auth.ts";
-import { createBenefit, getBenefits } from "../utils/db.ts";
+import { createBenefit, getBenefits, VALID_BENEFIT_CATEGORIES, type BenefitCategory } from "../utils/db.ts";
 
 const benefitsApi = new Hono();
 
 /**
  * GET /api/benefits?bank_id=<uuid>&month=<1-12>&year=<YYYY>
- * Lista beneficios con filtros opcionales.
+ * Lists benefits with optional filters.
  */
 benefitsApi.get("/", async (c) => {
   const bankId = c.req.query("bank_id") || undefined;
@@ -22,7 +22,7 @@ benefitsApi.get("/", async (c) => {
 
 /**
  * POST /api/benefits
- * Crea un nuevo beneficio reportado por la comunidad.
+ * Creates a new benefit reported by the community.
  */
 benefitsApi.post("/", async (c) => {
   const authHeader = c.req.header("Authorization");
@@ -38,11 +38,12 @@ benefitsApi.post("/", async (c) => {
     return c.json({ error: "El cuerpo de la petición debe ser JSON válido." }, 400);
   }
 
-  const { bank_id, month, year, description } = body as {
+  const { bank_id, month, year, description, category } = body as {
     bank_id?: string;
     month?: number;
     year?: number;
     description?: string;
+    category?: BenefitCategory;
   };
 
   if (!bank_id) {
@@ -61,12 +62,20 @@ benefitsApi.post("/", async (c) => {
     return c.json({ error: "El campo 'year' debe ser un número entero entre 2020 y 2030." }, 400);
   }
 
+  if (!category || !VALID_BENEFIT_CATEGORIES.includes(category)) {
+    return c.json(
+      { error: `El campo 'category' debe ser uno de: ${VALID_BENEFIT_CATEGORIES.join(", ")}` },
+      400
+    );
+  }
+
   const benefit = await createBenefit({
     bank_id,
     user_id: user.id,
     month,
     year,
     description: description.trim(),
+    category,
   });
 
   if (!benefit) {
