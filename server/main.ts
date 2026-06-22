@@ -1,5 +1,6 @@
 import { Hono } from "npm:hono";
 import { cors } from "npm:hono/cors";
+import { serveStatic } from "npm:hono/deno";
 import banksApi from "./api/banks.ts";
 import reportsApi from "./api/reports.ts";
 import uxEvaluationsApi from "./api/ux-evaluations.ts";
@@ -22,5 +23,11 @@ app.route("/api/rankings", rankingsApi);
 
 // Healthcheck
 app.get("/api/health", (c) => c.json({ status: "ok", message: "Bot Auditor API Running" }));
+
+// Serve static frontend files (React SPA)
+app.use("/*", serveStatic({ root: "./client/dist" }));
+
+// Catch-all route for SPA routing (React Router/Wouter)
+app.get("*", serveStatic({ path: "./client/dist/index.html" }));
 
 Deno.serve({ port: 8000, hostname: "0.0.0.0" }, app.fetch);
